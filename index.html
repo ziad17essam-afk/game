@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Test Room — Graphics &amp; Voice Prototype</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0b0e13;
+    font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent; touch-action: none; }
+  #c { display: block; width: 100%; height: 100%; }
+
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); opacity: .9; }
+  #crosshair::before, #crosshair::after { content: ''; position: absolute; background: #e8eef5; box-shadow: 0 0 3px rgba(0,0,0,.8); }
+  #crosshair::before { left: 50%; top: 0; width: 2px; height: 100%; transform: translateX(-50%); clip-path: polygon(0 0,100% 0,100% 32%,0 32%,0 68%,100% 68%,100% 100%,0 100%); }
+  #crosshair::after  { top: 50%; left: 0; height: 2px; width: 100%; transform: translateY(-50%); clip-path: polygon(0 0,32% 0,32% 100%,0 100%,68% 0,100% 0,100% 100%,68% 100%); }
+
+  #hitmarker { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(45deg);
+    font-size: 26px; color: #ff5b47; text-shadow: 0 0 6px rgba(255,60,30,.8); opacity: 0; transition: opacity .12s; font-weight: 700; }
+
+  #subtitle { position: absolute; left: 50%; bottom: 12%; transform: translateX(-50%);
+    max-width: 82%; text-align: center; font-size: 19px; letter-spacing: .4px;
+    background: rgba(8,11,16,.55); padding: 10px 22px; border-radius: 8px;
+    border-left: 3px solid #666; opacity: 0; transition: opacity .3s; backdrop-filter: blur(4px); }
+  #subtitle-speaker { font-weight: 700; margin-right: 8px; }
+  .sp-p { color: #7fd1ff; } .sp-e { color: #ff8d6b; } .sp-s { color: #c8ced6; }
+
+  #bottom-left { position: absolute; left: 26px; bottom: 24px; width: min(260px, 34vw); }
+  #health-label { font-size: 12px; letter-spacing: 2px; color: #c9d2dc; margin-bottom: 6px; }
+  #health-bar { height: 10px; background: rgba(255,255,255,.12); border-radius: 5px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.18); }
+  #health-fill { height: 100%; width: 100%; border-radius: 5px;
+    background: linear-gradient(90deg, #35c96a, #7ee08a); transition: width .18s, background .3s; }
+
+  #ammo { position: absolute; right: 26px; bottom: 22px; text-align: right; color: #e8eef5; }
+  #ammo-count { font-size: 42px; font-weight: 700; letter-spacing: 1px; }
+  #ammo-reserve { font-size: 16px; color: #8d97a4; margin-left: 4px; }
+  #reload-hint { font-size: 11px; letter-spacing: 2px; color: #8d97a4; margin-top: 2px; }
+
+  #enemy-wrap { position: absolute; top: 22px; left: 50%; transform: translateX(-50%); width: min(320px, 52vw);
+    text-align: center; opacity: .35; transition: opacity .3s; }
+  #enemy-name { font-size: 11px; letter-spacing: 3px; color: #ffb3a0; margin-bottom: 5px; }
+  #enemy-bar { height: 8px; background: rgba(255,255,255,.12); border-radius: 4px; overflow: hidden;
+    border: 1px solid rgba(255,255,255,.18); }
+  #enemy-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #e0452f, #ff7a5c); transition: width .18s; }
+
+  #vignette { position: absolute; inset: 0; box-shadow: inset 0 0 120px rgba(255,40,20,0); transition: box-shadow .25s; }
+
+  /* touch controls */
+  #touch-ui { display: none; }
+  .touch #touch-ui { display: block; }
+  #joy { position: absolute; left: 120px; top: 60vh; width: 110px; height: 110px; border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.35); background: rgba(255,255,255,.08); pointer-events: none; opacity: .8; }
+  #joy-knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%;
+    background: rgba(255,255,255,.35); transform: translate(-50%,-50%); }
+  #fire-btn { position: absolute; right: 34px; bottom: 34vh; width: 96px; height: 96px; border-radius: 50%;
+    background: rgba(220,70,45,.55); border: 2px solid rgba(255,255,255,.4); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 15px; letter-spacing: 2px;
+    pointer-events: auto; }
+
+  /* start overlay */
+  #start-overlay { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 30%, #1a222c 0%, #0b0e13 70%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #e8eef5; cursor: pointer; z-index: 10; text-align: center; padding: 20px; }
+  #start-overlay h1 { font-size: clamp(30px, 6vw, 58px); letter-spacing: 10px; font-weight: 800; }
+  #start-overlay h2 { font-size: clamp(13px, 2.2vw, 18px); letter-spacing: 5px; color: #e8a45c;
+    margin: 10px 0 30px; font-weight: 500; }
+  #start-overlay .tag { font-size: 12px; letter-spacing: 2px; color: #8d97a4; margin-bottom: 26px; }
+  #how-to { font-size: 17px; letter-spacing: 3px; color: #7fd1ff; animation: pulse 1.6s infinite; margin-bottom: 30px; }
+  @keyframes pulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+  #controls { display: grid; grid-template-columns: auto auto; gap: 8px 26px; font-size: 13px;
+    color: #aab4c0; letter-spacing: 1px; text-align: left; }
+  #controls b { color: #e8eef5; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud">
+  <div id="crosshair"></div>
+  <div id="hitmarker">+</div>
+  <div id="subtitle"><span id="subtitle-speaker"></span><span id="subtitle-text"></span></div>
+
+  <div id="bottom-left">
+    <div id="health-label">HP 100</div>
+    <div id="health-bar"><div id="health-fill"></div></div>
+  </div>
+
+  <div id="ammo">
+    <span id="ammo-count">30</span><span id="ammo-reserve">/ &infin;</span>
+    <div id="reload-hint">R &mdash; RELOAD</div>
+  </div>
+
+  <div id="enemy-wrap">
+    <div id="enemy-name">ROGUE MERC</div>
+    <div id="enemy-bar"><div id="enemy-fill"></div></div>
+  </div>
+
+  <div id="vignette"></div>
+</div>
+
+<div id="touch-ui">
+  <div id="joy"><div id="joy-knob"></div></div>
+  <div id="fire-btn">FIRE</div>
+</div>
+
+<div id="start-overlay">
+  <h1>TEST ROOM</h1>
+  <h2>GRAPHICS &amp; VOICE PROTOTYPE</h2>
+  <div class="tag">STYLIZED SEMI-REALISTIC &middot; PBR MATERIALS &middot; DYNAMIC LIGHTING</div>
+  <div id="how-to">CLICK / TAP TO START</div>
+  <div id="controls">
+    <div><b>Move</b></div><div>WASD &middot; left stick &middot; touch pad</div>
+    <div><b>Look</b></div><div>Mouse &middot; right stick &middot; drag right side</div>
+    <div><b>Fire</b></div><div>Left click &middot; RT &middot; FIRE button</div>
+    <div><b>Reload</b></div><div>R &middot; RB</div>
+    <div><b>Sprint</b></div><div>Shift</div>
+    <div><b>Objective</b></div><div>Eliminate the Rogue Merc</div>
+  </div>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
