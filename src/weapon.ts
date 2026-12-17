@@ -44,6 +44,34 @@ export class Weapon {
     add(new THREE.CylinderGeometry(0.028, 0.028, 0.14, 12), gm, 0, 0.1, -0.02, Math.PI / 2); // scope
     add(new THREE.CylinderGeometry(0.034, 0.034, 0.02, 12), gm2, 0, 0.1, -0.1, Math.PI / 2);
 
+    // gloved arms + sleeves so the player character is visible in first person
+    const sleeve = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.85 });
+    const glove = new THREE.MeshStandardMaterial({ color: 0x14171c, roughness: 0.65, metalness: 0.12 });
+    const limb = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number, mat: THREE.Material) => {
+      const a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz);
+      const dir = b.clone().sub(a);
+      const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, dir.length(), 4, 10), mat);
+      m.position.copy(a).addScaledVector(dir, 0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      this.group.add(m);
+    };
+    // left arm reaching to the handguard
+    limb(-0.015, -0.02, -0.33, -0.33, -0.35, -0.02, 0.052, sleeve);
+    const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.075, 0.11), glove);
+    lHand.position.set(-0.012, -0.018, -0.33);
+    lHand.rotation.x = 0.15;
+    this.group.add(lHand);
+    // right arm reaching to the grip
+    limb(0.032, -0.115, 0.135, 0.3, -0.38, 0.32, 0.055, sleeve);
+    const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.115), glove);
+    rHand.position.set(0.032, -0.115, 0.135);
+    rHand.rotation.x = -0.28;
+    this.group.add(rHand);
+    // unit patch on the left sleeve
+    const patch = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.02, 0.06), new THREE.MeshStandardMaterial({ color: 0xc23b2e, roughness: 0.6 }));
+    patch.position.set(-0.2, -0.22, -0.12);
+    this.group.add(patch);
+
     this.group.position.copy(this.basePos);
     this.group.rotation.y = -0.045;
     camera.add(this.group);
@@ -99,7 +127,8 @@ export class Weapon {
       const isEnemy = !!(h.object.userData && h.object.userData.enemy);
       this.spawnImpact(h.point, normal, isEnemy);
       if (isEnemy && enemy) {
-        enemy.takeDamage(26 + Math.random() * 8);
+        const head = !!(h.object.userData && h.object.userData.head);
+        enemy.takeDamage((head ? 52 : 26) + Math.random() * 8);
       }
     }
   }
