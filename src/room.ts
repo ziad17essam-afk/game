@@ -22,7 +22,10 @@ export function buildRoom(scene: THREE.Scene): RoomData {
   // ---- floor / ceiling ----
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(W, D),
-    new THREE.MeshStandardMaterial({ map: TEX.floorTiles(6), roughness: 0.92, metalness: 0.06, color: 0xb8bec7 })
+    new THREE.MeshStandardMaterial({
+      map: TEX.floorTiles(6), normalMap: TEX.floorNormal(6), normalScale: new THREE.Vector2(0.8, 0.8),
+      roughness: 0.92, metalness: 0.06, color: 0xb8bec7,
+    })
   );
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   scene.add(floor); worldMeshes.push(floor);
@@ -40,7 +43,10 @@ export function buildRoom(scene: THREE.Scene): RoomData {
   }
 
   // ---- walls + baseboards ----
-  const wallMat = new THREE.MeshStandardMaterial({ map: TEX.concrete(2), roughness: 0.95, metalness: 0.03, color: 0x9aa2ac });
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: TEX.concrete(2), normalMap: TEX.concreteNormal(2), normalScale: new THREE.Vector2(0.9, 0.9),
+    roughness: 0.95, metalness: 0.03, color: 0x9aa2ac,
+  });
   const wall = (w: number, h: number, x: number, y: number, z: number, ry: number) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.32), wallMat);
     m.position.set(x, y, z); m.rotation.y = ry;
@@ -69,7 +75,10 @@ export function buildRoom(scene: THREE.Scene): RoomData {
   hazard.receiveShadow = true; scene.add(hazard);
 
   // ---- columns ----
-  const colMat = new THREE.MeshStandardMaterial({ map: TEX.concrete(1, '#6c727c', '#525862'), roughness: 0.9 });
+  const colMat = new THREE.MeshStandardMaterial({
+    map: TEX.concrete(1, '#6c727c', '#525862'), normalMap: TEX.concreteNormal(1), normalScale: new THREE.Vector2(0.8, 0.8),
+    roughness: 0.9,
+  });
   for (const x of [-6.5, 6.5]) {
     const col = new THREE.Mesh(new THREE.BoxGeometry(0.85, H, 0.85), colMat);
     col.position.set(x, H / 2, -1.2);
@@ -171,7 +180,7 @@ export function buildRoom(scene: THREE.Scene): RoomData {
   scene.add(exitSign);
 
   // ---- lighting ----
-  scene.add(new THREE.HemisphereLight(0x2c3542, 0x121418, 0.75));
+  scene.add(new THREE.HemisphereLight(0x2c3542, 0x121418, 0.45));
 
   const sun = new THREE.DirectionalLight(0xffe8c8, 1.15);
   sun.position.set(6, 10, 6);

@@ -93,8 +93,21 @@ export class Enemy {
     const x = this.anchor.x + Math.sin(this.t * 0.55) * 3.1;
     const z = this.anchor.z + Math.cos(this.t * 0.4) * 1.1;
     this.group.position.set(x, 0, z);
-    this.group.lookAt(playerPos.x, 0.9, playerPos.z);
-    this.play('walk');
+
+    // face the player with YAW ONLY — lookAt() tilted the model into the ground at close range
+    this.group.rotation.y = Math.atan2(playerPos.x - x, playerPos.z - z);
+
+    // keep some distance so close fights don't clip through the player
+    const dx = playerPos.x - x;
+    const dz = playerPos.z - z;
+    const d = Math.hypot(dx, dz);
+    if (d < 3.4 && d > 0.01) {
+      const push = Math.min((3.4 - d) * 2.2, 4) * dt;
+      this.group.position.x -= (dx / d) * push;
+      this.group.position.z -= (dz / d) * push;
+      this.group.position.x = Math.max(-8.8, Math.min(8.8, this.group.position.x));
+      this.group.position.z = Math.max(-5.8, Math.min(5.8, this.group.position.z));
+    }
 
     this.shootTimer -= dt;
     if (this.shootTimer <= 0) {

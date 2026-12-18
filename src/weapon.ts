@@ -27,22 +27,60 @@ export class Weapon {
   constructor(camera: THREE.Camera, scene: THREE.Scene) {
     this.scene = scene;
 
-    const gm = new THREE.MeshStandardMaterial({ color: 0x22262c, roughness: 0.38, metalness: 0.72 });
-    const gm2 = new THREE.MeshStandardMaterial({ color: 0x2e343c, roughness: 0.5, metalness: 0.55 });
+    const gunTex = TEX.gunMetal(1);
+    const gunNrm = TEX.gunNormal(1);
+    const gm = new THREE.MeshStandardMaterial({
+      map: gunTex, normalMap: gunNrm, normalScale: new THREE.Vector2(0.6, 0.6),
+      color: 0x9099a3, roughness: 0.36, metalness: 0.82,
+    });
+    const poly = new THREE.MeshStandardMaterial({ map: TEX.polymer(1), color: 0x8f959d, roughness: 0.72, metalness: 0.18 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x14161a, roughness: 0.4, metalness: 0.75 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x1a2633, roughness: 0.12, metalness: 0.9, emissive: 0x224466, emissiveIntensity: 0.35 });
     const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
       m.rotation.x = rx;
       this.group.add(m);
     };
-    add(new THREE.BoxGeometry(0.075, 0.115, 0.52), gm, 0, 0, 0.02);            // body
-    add(new THREE.BoxGeometry(0.062, 0.085, 0.26), gm2, 0, 0.005, -0.36);      // handguard
-    add(new THREE.CylinderGeometry(0.017, 0.017, 0.3, 10), gm, 0, 0.012, -0.56, Math.PI / 2); // barrel
-    add(new THREE.BoxGeometry(0.05, 0.16, 0.085), gm2, 0, -0.125, -0.02, 0.18); // magazine
-    add(new THREE.BoxGeometry(0.052, 0.1, 0.2), gm2, 0, -0.01, 0.33);          // stock
-    add(new THREE.BoxGeometry(0.05, 0.125, 0.058), gm, 0, -0.105, 0.14, -0.28); // grip
-    add(new THREE.CylinderGeometry(0.028, 0.028, 0.14, 12), gm, 0, 0.1, -0.02, Math.PI / 2); // scope
-    add(new THREE.CylinderGeometry(0.034, 0.034, 0.02, 12), gm2, 0, 0.1, -0.1, Math.PI / 2);
+
+    // receiver
+    add(new THREE.BoxGeometry(0.07, 0.085, 0.3), gm, 0, 0.008, -0.06);
+    add(new THREE.BoxGeometry(0.062, 0.075, 0.22), gm, 0, -0.052, -0.02);
+    // handguard + top rail with slots
+    add(new THREE.BoxGeometry(0.068, 0.078, 0.3), poly, 0, 0.012, -0.34);
+    add(new THREE.BoxGeometry(0.028, 0.018, 0.52), dark, 0, 0.062, -0.12);
+    for (let i = 0; i < 5; i++) add(new THREE.BoxGeometry(0.03, 0.006, 0.012), dark, 0, 0.072, -0.3 + i * 0.09);
+    // barrel + muzzle brake
+    add(new THREE.CylinderGeometry(0.016, 0.016, 0.34, 12), dark, 0, 0.012, -0.62, Math.PI / 2);
+    add(new THREE.CylinderGeometry(0.026, 0.026, 0.075, 12), gm, 0, 0.012, -0.795, Math.PI / 2);
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 12), dark, 0, 0.012, -0.775, Math.PI / 2);
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.012, 12), dark, 0, 0.012, -0.818, Math.PI / 2);
+    // iron sights + red-dot optic
+    add(new THREE.BoxGeometry(0.03, 0.02, 0.05), dark, 0, 0.055, -0.55);
+    add(new THREE.BoxGeometry(0.014, 0.035, 0.02), dark, 0, 0.082, -0.55);
+    add(new THREE.BoxGeometry(0.035, 0.03, 0.07), dark, 0, 0.062, -0.16);
+    add(new THREE.BoxGeometry(0.05, 0.055, 0.11), gm, 0, 0.1, -0.16);
+    add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 14), glass, 0, 0.1, -0.216, Math.PI / 2);
+    add(new THREE.CylinderGeometry(0.02, 0.02, 0.012, 14), glass, 0, 0.1, -0.104, Math.PI / 2);
+    // charging handle + ejection port
+    add(new THREE.BoxGeometry(0.05, 0.016, 0.03), dark, 0, 0.045, 0.09);
+    add(new THREE.BoxGeometry(0.004, 0.038, 0.075), dark, 0.0365, 0.012, -0.06);
+    // magazine + grip + trigger
+    add(new THREE.BoxGeometry(0.048, 0.17, 0.082), poly, 0, -0.145, -0.04, 0.18);
+    add(new THREE.BoxGeometry(0.052, 0.02, 0.09), dark, 0, -0.228, -0.062, 0.18);
+    add(new THREE.BoxGeometry(0.05, 0.135, 0.062), poly, 0, -0.115, 0.12, -0.3);
+    const guard = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.007, 6, 14, Math.PI), dark);
+    guard.position.set(0, -0.082, 0.05);
+    guard.rotation.set(Math.PI / 2, 0, Math.PI);
+    this.group.add(guard);
+    add(new THREE.BoxGeometry(0.008, 0.03, 0.012), dark, 0, -0.095, 0.055, 0.2);
+    // stock
+    add(new THREE.CylinderGeometry(0.024, 0.024, 0.16, 12), dark, 0, 0.005, 0.24, Math.PI / 2);
+    add(new THREE.BoxGeometry(0.058, 0.105, 0.16), poly, 0, -0.015, 0.35);
+    add(new THREE.BoxGeometry(0.06, 0.115, 0.022), dark, 0, -0.015, 0.435);
+    add(new THREE.BoxGeometry(0.05, 0.03, 0.12), poly, 0, 0.045, 0.34);
+    // vertical foregrip
+    add(new THREE.CylinderGeometry(0.02, 0.022, 0.11, 12), poly, 0, -0.055, -0.38);
 
     // gloved arms + sleeves so the player character is visible in first person
     const sleeve = new THREE.MeshStandardMaterial({ color: 0x2b3038, roughness: 0.85 });
@@ -80,7 +118,7 @@ export class Weapon {
       map: TEX.radialSprite(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
     }));
     this.flash.scale.setScalar(0.35);
-    this.flash.position.set(0, 0.012, -0.78);
+    this.flash.position.set(0, 0.012, -0.84);
     this.flash.visible = false;
     this.group.add(this.flash);
 
@@ -115,7 +153,7 @@ export class Weapon {
     const targets = enemy ? worldMeshes.concat(enemy.hitMeshes) : worldMeshes;
     const hits = this.ray.intersectObjects(targets, false);
 
-    const muzzle = this.group.localToWorld(new THREE.Vector3(0, 0.012, -0.78));
+    const muzzle = this.group.localToWorld(new THREE.Vector3(0, 0.012, -0.84));
     const end = hits.length ? hits[0].point.clone() : this.ray.ray.at(45, new THREE.Vector3());
     this.spawnTracer(muzzle, end);
 

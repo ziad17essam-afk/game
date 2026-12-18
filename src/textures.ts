@@ -116,3 +116,101 @@ export function radialSprite() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+// ---- normal maps (generated from height fields via a Sobel filter) ----
+
+function normalFromHeight(h: HTMLCanvasElement, strength: number, rep: number) {
+  const s = h.width;
+  const hs = (h.getContext('2d') as CanvasRenderingContext2D).getImageData(0, 0, s, s).data;
+  const out = document.createElement('canvas');
+  out.width = out.height = s;
+  const octx = out.getContext('2d') as CanvasRenderingContext2D;
+  const img = octx.createImageData(s, s);
+  const at = (x: number, y: number) => hs[((((y % s) + s) % s) * s + (((x % s) + s) % s)) * 4] / 255;
+  for (let y = 0; y < s; y++) {
+    for (let x = 0; x < s; x++) {
+      const dx = (at(x - 1, y) - at(x + 1, y)) * strength;
+      const dy = (at(x, y - 1) - at(x, y + 1)) * strength;
+      const inv = 1 / Math.hypot(dx, dy, 1);
+      const i = (y * s + x) * 4;
+      img.data[i] = (dx * inv * 0.5 + 0.5) * 255;
+      img.data[i + 1] = (dy * inv * 0.5 + 0.5) * 255;
+      img.data[i + 2] = (inv * 0.5 + 0.5) * 255;
+      img.data[i + 3] = 255;
+    }
+  }
+  octx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(out);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(rep, rep);
+  t.anisotropy = 4;
+  return t;
+}
+
+export function concreteNormal(rep = 2) {
+  const s = 256; const { c, x } = ctx2d(s);
+  x.fillStyle = '#808080'; x.fillRect(0, 0, s, s);
+  for (let i = 0; i < 60; i++) {
+    const v = 90 + Math.random() * 120;
+    x.fillStyle = `rgba(${v},${v},${v},${0.2 + Math.random() * 0.3})`;
+    x.beginPath(); x.arc(Math.random() * s, Math.random() * s, 6 + Math.random() * 34, 0, 7); x.fill();
+  }
+  noise(x, s, 0.25, 2600);
+  return normalFromHeight(c, 1.4, rep);
+}
+
+export function floorNormal(rep = 5) {
+  const s = 256; const { c, x } = ctx2d(s);
+  x.fillStyle = '#8a8a8a'; x.fillRect(0, 0, s, s);
+  x.strokeStyle = '#303030'; x.lineWidth = 7;
+  for (let i = 0; i <= 2; i++) {
+    x.beginPath(); x.moveTo(i * 128, 0); x.lineTo(i * 128, s);
+    x.moveTo(0, i * 128); x.lineTo(s, i * 128); x.stroke();
+  }
+  noise(x, s, 0.3, 3200);
+  return normalFromHeight(c, 1.1, rep);
+}
+
+export function gunMetal(rep = 1) {
+  const s = 256; const { c, x } = ctx2d(s);
+  x.fillStyle = '#2b2e33'; x.fillRect(0, 0, s, s);
+  // micro scratches
+  for (let i = 0; i < 90; i++) {
+    x.strokeStyle = `rgba(${Math.random() > 0.5 ? '160,165,175' : '18,20,24'},${0.08 + Math.random() * 0.15})`;
+    x.lineWidth = 0.6 + Math.random();
+    x.beginPath();
+    const x0 = Math.random() * s, y0 = Math.random() * s, a = Math.random() * Math.PI;
+    x.moveTo(x0, y0);
+    x.lineTo(x0 + Math.cos(a) * (8 + Math.random() * 42), y0 + Math.sin(a) * (8 + Math.random() * 42));
+    x.stroke();
+  }
+  noise(x, s, 0.07, 1200);
+  return finish(c, rep);
+}
+
+export function gunNormal(rep = 1) {
+  const s = 256; const { c, x } = ctx2d(s);
+  x.fillStyle = '#808080'; x.fillRect(0, 0, s, s);
+  for (let i = 0; i < 70; i++) {
+    x.strokeStyle = `rgba(${Math.random() > 0.5 ? '190,190,190' : '60,60,60'},${0.15 + Math.random() * 0.2})`;
+    x.lineWidth = 1;
+    x.beginPath();
+    const x0 = Math.random() * s, y0 = Math.random() * s, a = Math.random() * Math.PI;
+    x.moveTo(x0, y0);
+    x.lineTo(x0 + Math.cos(a) * (10 + Math.random() * 50), y0 + Math.sin(a) * (10 + Math.random() * 50));
+    x.stroke();
+  }
+  noise(x, s, 0.25, 1600);
+  return normalFromHeight(c, 0.8, rep);
+}
+
+export function polymer(rep = 1) {
+  const s = 256; const { c, x } = ctx2d(s);
+  x.fillStyle = '#22252a'; x.fillRect(0, 0, s, s);
+  for (let i = 0; i < 2600; i++) {
+    const v = Math.random() * 40;
+    x.fillStyle = `rgba(${40 + v},${42 + v},${46 + v},0.25)`;
+    x.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+  }
+  return finish(c, rep);
+}

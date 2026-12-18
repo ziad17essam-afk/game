@@ -134,7 +134,7 @@ export class Player {
       const dz = (v: number) => (Math.abs(v) > 0.18 ? v : 0);
       gpX += dz(gp.axes[0] || 0);
       gpY += dz(gp.axes[1] || 0);
-      this.yaw += dz(gp.axes[2] || 0) * 2.3 * dt;
+      this.yaw -= dz(gp.axes[2] || 0) * 2.3 * dt; // right stick: push right = look right (matches mouse)
       this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dz(gp.axes[3] || 0) * 2.0 * dt));
       const rt = gp.buttons[7] && (gp.buttons[7].pressed || gp.buttons[7].value > 0.4);
       this.gamepadFire = !!rt;

@@ -41,7 +41,7 @@ export class AudioManager {
     return true;
   }
 
-  private noiseBurst(dur: number, gain: number, lpFrom: number, lpTo: number) {
+  private noiseBurst(dur: number, gain: number, from: number, to: number, type: BiquadFilterType = 'lowpass') {
     const ctx = this.ctx!, master = this.master!;
     const t = ctx.currentTime;
     const len = Math.floor(ctx.sampleRate * dur);
@@ -51,9 +51,9 @@ export class AudioManager {
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const f = ctx.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.setValueAtTime(lpFrom, t);
-    f.frequency.exponentialRampToValueAtTime(lpTo, t + dur);
+    f.type = type;
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.exponentialRampToValueAtTime(to, t + dur);
     const g = ctx.createGain();
     g.gain.setValueAtTime(gain, t);
     g.gain.exponentialRampToValueAtTime(0.001, t + dur);
@@ -77,20 +77,34 @@ export class AudioManager {
 
   shoot() {
     if (!this.ctx) return;
-    this.noiseBurst(0.16, 0.65, 3200, 420);
-    this.thump(170, 52, 0.55, 0.12);
+    this.noiseBurst(0.05, 0.85, 2600, 1200, 'highpass'); // sharp crack
+    this.noiseBurst(0.16, 0.6, 3200, 420);                // body
+    this.thump(180, 50, 0.62, 0.13);                      // punch
   }
 
   enemyShoot() {
     if (!this.ctx) return;
-    this.noiseBurst(0.13, 0.32, 2200, 380);
-    this.thump(120, 44, 0.3, 0.1);
+    this.noiseBurst(0.04, 0.6, 2200, 1100, 'highpass'); // snap of a passing bullet
+    this.noiseBurst(0.11, 0.32, 2400, 500);
+    this.thump(130, 42, 0.38, 0.1);
+    // bullet whizz
+    const ctx = this.ctx, master = this.master!;
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(900, t);
+    o.frequency.exponentialRampToValueAtTime(260, t + 0.12);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + 0.13);
   }
 
   hurt() {
     if (!this.ctx) return;
-    this.noiseBurst(0.12, 0.5, 600, 180);
-    this.thump(110, 60, 0.4, 0.12);
+    this.noiseBurst(0.13, 0.55, 700, 180);
+    this.thump(110, 55, 0.45, 0.13);
   }
 
   hit() {
